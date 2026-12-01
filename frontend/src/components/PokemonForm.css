@@ -1,0 +1,92 @@
+/* ===== Cadastro, edição e exclusão ===== */
+
+.pokemon-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  text-align: left;
+}
+
+.pokemon-form label {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.pokemon-form input,
+.pokemon-form select {
+  width: 100%;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 1px solid #4cc3ff40;
+  border-radius: 10px;
+  color: #e8fbff;
+  background: #071722;
+}
+
+.pokemon-form input:disabled {
+  opacity: 0.5;
+}
+
+.form-error,
+.form-actions {
+  grid-column: 1 / -1;
+}
+
+.form-error {
+  margin: 0;
+  color: #ff9aa5;
+  font-size: 13px;
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.details-modal .form-actions.centered {
+  justify-content: center;
+  margin-top: 24px;
+}
+
+.action-button {
+  padding: 11px 18px;
+  border: 1px solid #4cc3ff40;
+  border-radius: 10px;
+  color: #e8fbff;
+  background: #071722;
+  font: 700 13px "Space Grotesk", sans-serif;
+}
+
+.action-button:hover {
+  border-color: #7fe9ff;
+}
+
+.action-button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.action-button.primary {
+  border-color: #ffc93c;
+  color: #10121c;
+  background: linear-gradient(#ffe590, #ffc93c);
+}
+
+.action-button.danger {
+  border-color: #ff5b6b80;
+  color: #ff9aa5;
+}
+
+.dex-screen .toolbar .action-button {
+  min-height: 46px;
+}
+
+.api-status {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+}

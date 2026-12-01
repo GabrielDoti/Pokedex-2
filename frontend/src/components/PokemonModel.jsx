@@ -14,14 +14,12 @@ import {
 } from "@react-three/drei";
 
 import * as THREE from "three";
+import { showPlaceholder } from "../utils/sprites";
 import { clone as cloneWithSkeleton } from "three/examples/jsm/utils/SkeletonUtils.js";
 
 const getModelUrl = (id) =>
   `https://raw.githubusercontent.com/Pokemon-3D-api/assets/main/models/opt/regular/${id}.glb`;
 
-
-// A lista da API é baixada uma única vez e reaproveitada em todas as trocas
-// de Pokémon (antes era um fetch da lista inteira a cada troca).
 let apiListPromise = null;
 
 function loadApiList() {
@@ -32,7 +30,7 @@ function loadApiList() {
         return response.json();
       })
       .catch((error) => {
-        apiListPromise = null; // deixa tentar de novo na próxima troca
+        apiListPromise = null;
         throw error;
       });
   }
@@ -92,30 +90,22 @@ function PokemonMesh({ url }) {
   const { scene } = useGLTF(url);
 
   const model = useMemo(() => {
-    // SkeletonUtils.clone recria também o esqueleto. O scene.clone() comum
-    // deixa os meshes "skinned" presos aos ossos do modelo original em cache.
     const clone = cloneWithSkeleton(scene);
     clone.position.set(0, 0, 0);
     clone.rotation.set(0, 0, 0);
     clone.scale.set(1, 1, 1);
     clone.updateMatrixWorld(true);
-
-    // Atualiza os ossos para a medição considerar a pose real do modelo.
     clone.traverse((child) => {
       if (child.isSkinnedMesh) child.skeleton.update();
     });
 
-    // precise = true usa os vértices (com skinning), não só a caixa do geometry.
     const bounds = new THREE.Box3().setFromObject(clone, true);
     const size = bounds.getSize(new THREE.Vector3());
     const center = bounds.getCenter(new THREE.Vector3());
 
-    // Escala pelo raio (meia diagonal da caixa): o modelo cabe no círculo
-    // em qualquer ângulo de rotação, sem cortar asas, caudas etc.
     const radius = size.length() / 2 || 1;
     const TARGET_RADIUS = 0.95;
 
-    // O grupo externo aplica escala e centralização sem misturar as duas.
     const wrapper = new THREE.Group();
     clone.position.sub(center);
     wrapper.add(clone);
@@ -149,7 +139,11 @@ function SpriteFallback({ src, name }) {
 
   return (
     <div className="omni-sprite-fallback">
-      <img src={src} alt={name || "Pokémon selecionado"} />
+      <img
+        src={src}
+        alt={name || "Pokémon selecionado"}
+        onError={showPlaceholder}
+      />
       <span>VISUALIZAÇÃO ALTERNATIVA</span>
     </div>
   );

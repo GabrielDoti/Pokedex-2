@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { PokemonModel } from "./PokemonModel";
+import { getSprite, showPlaceholder } from "../utils/sprites";
 import "./PokemonCarousel.css";
 
 const TYPE_COLORS = {
@@ -28,9 +29,6 @@ const getTypeColor = (pokemon) => {
   return TYPE_COLORS[type] ?? "#a78bfa";
 };
 
-const getSprite = (pokemon) =>
-  `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${pokemon.id}.png`;
-
 const pad = (id) => String(id).padStart(3, "0");
 
 const STATS = [
@@ -56,8 +54,12 @@ function SideSlot({ pokemon, side, onClick }) {
       <span className="pk-side-label">
         {side === "prev" ? "‹ ANTERIOR" : "PRÓXIMO ›"}
       </span>
-      {/* key força a animação de entrada quando o vizinho muda */}
-      <img key={pokemon.id} src={getSprite(pokemon)} alt="" />
+      <img
+        key={pokemon.id}
+        src={getSprite(pokemon.id)}
+        alt=""
+        onError={showPlaceholder}
+      />
       <span className="pk-side-number">#{pad(pokemon.id)}</span>
       <span className="pk-side-name">{pokemon.name}</span>
     </button>
@@ -68,13 +70,10 @@ export function PokemonList({ pokemon = [], onSelect }) {
   const [selectedId, setSelectedId] = useState(null);
   const total = pokemon.length;
 
-  // Se o filtro mudar e o escolhido sumir da lista, volta pro primeiro.
   const foundIndex = pokemon.findIndex((item) => item.id === selectedId);
   const index = foundIndex >= 0 ? foundIndex : 0;
   const selected = pokemon[index] ?? null;
 
-  // Carrossel circular: depois do último volta pro primeiro.
-  // Com só 2 Pokémon, mostra apenas o "próximo" pra não repetir o mesmo dos dois lados.
   const prevItem = total > 2 ? pokemon[(index - 1 + total) % total] : null;
   const nextItem =
     total > 1 ? pokemon[(index + 1) % total] : null;
@@ -84,7 +83,6 @@ export function PokemonList({ pokemon = [], onSelect }) {
     []
   );
 
-  // Os botões físicos da carcaça (D-pad e A) mandam eventos pra cá.
   useEffect(() => {
     const onNav = (event) =>
       goTo(event.detail === "prev" ? prevItem : nextItem);
@@ -152,7 +150,7 @@ export function PokemonList({ pokemon = [], onSelect }) {
           <div className="pk-holo" key={selected.id}>
             <PokemonModel
               pokemon={selected}
-              fallbackImage={getSprite(selected)}
+              fallbackImage={getSprite(selected.id)}
             />
           </div>
 

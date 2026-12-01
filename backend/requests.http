@@ -1,0 +1,38 @@
+### Lista todos
+GET http://localhost:8080/api/pokemons
+
+### Busca pelo ID
+GET http://localhost:8080/api/pokemons/25
+
+### Filtra por nome e tipo
+GET http://localhost:8080/api/pokemons?name=char&type=fire
+
+### Cadastra
+POST http://localhost:8080/api/pokemons
+Content-Type: application/json
+
+{
+  "id": 152,
+  "name": "Chikorita",
+  "stats": { "hp": 45, "attack": 49, "defense": 65, "specialAttack": 49, "specialDefense": 65, "speed": 45 },
+  "types": [{ "name": "Grass" }]
+}
+
+### Atualiza
+PUT http://localhost:8080/api/pokemons/152
+Content-Type: application/json
+
+{
+  "name": "Chikorita",
+  "stats": { "hp": 50, "attack": 49, "defense": 65, "specialAttack": 49, "specialDefense": 65, "speed": 45 },
+  "types": [{ "name": "Grass" }]
+}
+
+### Remove
+DELETE http://localhost:8080/api/pokemons/152
+
+### Tipos
+GET http://localhost:8080/api/types
+
+### Treinadores
+GET http://localhost:8080/api/trainers

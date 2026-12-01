@@ -1,4 +1,6 @@
-export function PokemonDetails({ pokemon, onClose }) {
+import { getSprite, showPlaceholder } from "../utils/sprites";
+
+export function PokemonDetails({ pokemon, onClose, onEdit, onDelete }) {
   if (!pokemon) return null;
 
   const stats = [
@@ -9,8 +11,6 @@ export function PokemonDetails({ pokemon, onClose }) {
     ["Defesa especial", pokemon.stats?.specialDefense],
     ["Velocidade", pokemon.stats?.speed],
   ];
-
-  const image = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${pokemon.id}.png`;
 
   return (
     <div
@@ -38,8 +38,9 @@ export function PokemonDetails({ pokemon, onClose }) {
 
         <img
           className="details-image"
-          src={image}
+          src={getSprite(pokemon.id)}
           alt={pokemon.name}
+          onError={showPlaceholder}
         />
 
         <h2>{pokemon.name}</h2>
@@ -72,6 +73,23 @@ export function PokemonDetails({ pokemon, onClose }) {
               </div>
             </div>
           ))}
+        </div>
+
+        <div className="form-actions centered">
+          <button
+            type="button"
+            className="action-button primary"
+            onClick={() => onEdit(pokemon)}
+          >
+            Editar
+          </button>
+          <button
+            type="button"
+            className="action-button danger"
+            onClick={() => onDelete(pokemon)}
+          >
+            Excluir
+          </button>
         </div>
       </section>
     </div>

@@ -4,7 +4,7 @@ import "./BootSequence.css";
 const LOGS = [
   "NUCLEO DO SISTEMA ..... OK",
   "SINCRONIZANDO DADOS ... OK",
-  "1025 ESPECIES LIDAS ... OK",
+  "REGISTROS CARREGADOS .. OK",
   "BEM-VINDO, TREINADOR!",
 ];
 
@@ -23,7 +23,6 @@ export default function BootSequence({ onComplete }) {
   const [leaving, setLeaving] = useState(false);
   const [finished, setFinished] = useState(false);
 
-  // Guarda o callback num ref pra os timers não reiniciarem se o pai re-renderizar.
   const onCompleteRef = useRef(onComplete);
   useEffect(() => {
     onCompleteRef.current = onComplete;

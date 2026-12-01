@@ -1,19 +1,14 @@
-import { useMemo, useState } from "react";
-import data from "./data/pokedex-data.json";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import * as api from "./services/api";
+import { getSprite, showPlaceholder } from "./utils/sprites";
 import BootSequence from "./components/BootSequence";
 import { PokemonList } from "./components/PokemonList";
 import { PokemonDetails } from "./components/PokemonDetails";
+import { PokemonForm } from "./components/PokemonForm";
 import "./index.css";
-import "./PokedexShell.css"; // precisa vir depois do index.css
+import "./PokedexShell.css";
+import "./components/PokemonForm.css";
 
-const pokemonData = data.pokemon ?? [];
-const trainers = data.trainers ?? [];
-const pokemonById = new Map(pokemonData.map((p) => [p.id, p]));
-
-const getSprite = (id) =>
-  `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`;
-
-// Botões físicos da carcaça conversam com o carrossel por eventos.
 const sendNav = (direction) =>
   window.dispatchEvent(new CustomEvent("dex:nav", { detail: direction }));
 const sendOpen = () => window.dispatchEvent(new CustomEvent("dex:open"));
@@ -25,6 +20,42 @@ export default function App() {
   const [selectedPokemon, setSelectedPokemon] = useState(null);
   const [section, setSection] = useState("pokemon");
 
+  const [pokemonData, setPokemonData] = useState([]);
+  const [trainers, setTrainers] = useState([]);
+  const [allTypes, setAllTypes] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const [formState, setFormState] = useState(null);
+
+  const loadData = useCallback(async () => {
+    try {
+      const [pokemons, trainerList, typeList] = await Promise.all([
+        api.getPokemons(),
+        api.getTrainers(),
+        api.getTypes(),
+      ]);
+
+      setPokemonData(pokemons);
+      setTrainers(trainerList);
+      setAllTypes(typeList);
+      setError("");
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  const pokemonById = useMemo(
+    () => new Map(pokemonData.map((p) => [p.id, p])),
+    [pokemonData]
+  );
+
   const types = useMemo(() => {
     return [
       ...new Set(
@@ -33,7 +64,7 @@ export default function App() {
         )
       ),
     ].sort();
-  }, []);
+  }, [pokemonData]);
 
   const typeOptions = useMemo(() => ["Todos", ...types], [types]);
 
@@ -51,13 +82,60 @@ export default function App() {
 
       return matchesSearch && matchesType;
     });
-  }, [search, selectedType]);
+  }, [pokemonData, search, selectedType]);
 
   if (!systemStarted) {
     return <BootSequence onComplete={() => setSystemStarted(true)} />;
   }
 
-  // D-pad ↑ ↓ troca o filtro de tipo.
+  const retry = () => {
+    setLoading(true);
+    loadData();
+  };
+
+  const openDetails = async (pokemon) => {
+    setSelectedPokemon(pokemon);
+
+    try {
+      const fresh = await api.getPokemon(pokemon.id);
+      setSelectedPokemon((current) =>
+        current?.id === fresh.id ? fresh : current
+      );
+    } catch (requestError) {
+      setSelectedPokemon(null);
+      window.alert(requestError.message);
+      loadData();
+    }
+  };
+
+  const openForm = (pokemon) => {
+    setSelectedPokemon(null);
+    setFormState({ pokemon });
+  };
+
+  const handleSave = async (payload) => {
+    const editing = formState.pokemon;
+    const saved = editing
+      ? await api.updatePokemon(editing.id, payload)
+      : await api.createPokemon(payload);
+
+    await loadData();
+    setFormState(null);
+    setSelectedPokemon(saved);
+  };
+
+  const handleDelete = async (pokemon) => {
+    if (!window.confirm(`Excluir ${pokemon.name} da Pokédex?`)) return;
+
+    try {
+      await api.deletePokemon(pokemon.id);
+      setSelectedPokemon(null);
+      await loadData();
+    } catch (requestError) {
+      window.alert(requestError.message);
+    }
+  };
+
   const cycleType = (direction) => {
     const current = typeOptions.indexOf(selectedType);
     const next =
@@ -106,13 +184,32 @@ export default function App() {
                 <i /> KALOS POKEDEX
               </span>
               <span>
-                {section === "pokemon"
+                {loading
+                  ? "CARREGANDO..."
+                  : section === "pokemon"
                   ? `${filteredPokemon.length} ENCONTRADOS`
                   : `${trainers.length} TREINADORES`}
               </span>
             </div>
 
-            {section === "pokemon" ? (
+            {loading || error ? (
+              <div className="empty-state api-status" role="status">
+                {loading ? (
+                  <p>Carregando dados da API...</p>
+                ) : (
+                  <>
+                    <p>{error}</p>
+                    <button
+                      type="button"
+                      className="action-button primary"
+                      onClick={retry}
+                    >
+                      Tentar novamente
+                    </button>
+                  </>
+                )}
+              </div>
+            ) : section === "pokemon" ? (
               <>
                 <div className="toolbar">
                   <label className="search-box">
@@ -139,11 +236,19 @@ export default function App() {
                       ))}
                     </select>
                   </label>
+
+                  <button
+                    type="button"
+                    className="action-button primary"
+                    onClick={() => openForm()}
+                  >
+                    + Novo Pokémon
+                  </button>
                 </div>
 
                 <PokemonList
                   pokemon={filteredPokemon}
-                  onSelect={setSelectedPokemon}
+                  onSelect={openDetails}
                 />
               </>
             ) : (
@@ -188,9 +293,14 @@ export default function App() {
                               type="button"
                               title={member.name}
                               aria-label={`Ver detalhes de ${member.name}`}
-                              onClick={() => setSelectedPokemon(member)}
+                              onClick={() => openDetails(member)}
                             >
-                              <img src={getSprite(id)} alt="" loading="lazy" />
+                              <img
+                                src={getSprite(id)}
+                                alt=""
+                                loading="lazy"
+                                onError={showPlaceholder}
+                              />
                             </button>
                           );
                         })}
@@ -252,7 +362,10 @@ export default function App() {
               type="button"
               className="btn-b"
               aria-label="Fechar ficha"
-              onClick={() => setSelectedPokemon(null)}
+              onClick={() => {
+                setSelectedPokemon(null);
+                setFormState(null);
+              }}
             >
               B
             </button>
@@ -275,7 +388,18 @@ export default function App() {
       <PokemonDetails
         pokemon={selectedPokemon}
         onClose={() => setSelectedPokemon(null)}
+        onEdit={openForm}
+        onDelete={handleDelete}
       />
+
+      {formState && (
+        <PokemonForm
+          pokemon={formState.pokemon}
+          types={allTypes}
+          onSave={handleSave}
+          onClose={() => setFormState(null)}
+        />
+      )}
     </main>
   );
 }
